@@ -1,4 +1,4 @@
-# lume-scanner/.dockerignore — context 根 = work/lume/lume-scanner/
+# quant/lume-scanner/.dockerignore — app 镜像 context 根 = quant/lume-scanner/
 # app 镜像只需: scanner.lume + src/ + www/(已构建) + .data/(样例 fallback)。
 # 数据不进镜像(真实库 compose bind-mount 只读); 秘密走 env_file, 不进镜像。
 

@@ -5,8 +5,8 @@
 # 项目源码 import 的是共享 .lume 模块(peer.lume 等, 解释器按路径读盘),
 # 运行时还要一个 **framework 二进制**(含 RSI/量化内建 + agent 框架 + llm-router
 # + `any` 类型)。两者都指向活着的兄弟 checkout:
-#     import "vendor/lume-core/lib/peer.lume"   (原来是 ../lume-core/lib/...)
-#     LUME=../lume/bin/lume                      (framework 二进制)
+#     import "vendor/lume-core/lib/peer.lume"   (原来是 ../../work/lume/lume-core/lib/...)
+#     LUME=../../work/lume/lume/bin/lume                      (framework 二进制)
 # 单独 git clone 下来的仓既起不来、import 也解析不了。本脚本把这两样固定落地。
 #
 # ══ vendor/ 布局 ═══════════════════════════════════════════════════════
@@ -15,14 +15,14 @@
 #   vendor/.vendor-stamp         记录 bin 版本 + lib tag, 可查可复核
 #
 # ══ 两种来源(按优先级)═══════════════════════════════════════════════════
-#   1) 本地兄弟 checkout  ../lume + ../lume-core  (monorepo 开发: 快、离线、改了即时生效)
+#   1) 本地兄弟 checkout  ../../work/lume/lume + ../../work/lume/lume-core  (monorepo 开发: 快、离线、改了即时生效)
 #   2) GitHub release     erishen/lume + erishen/lume-core (单独 clone: 可复现)
 #
-# ⚠️ 二进制必须是 **framework**(../lume/bin/lume), 不是语言核心(../lume-core/bin/lume-core):
+# ⚠️ 二进制必须是 **framework**(../../work/lume/lume/bin/lume), 不是语言核心(../../work/lume/lume-core/bin/lume-core):
 # 业务内建(rsi_cutler / any / agent 框架)只在 framework 里, 拿语言核心 check 会漏报。
 #
 # ══ 验证状态(写进脚本, 免得下次误以为"全验过")══════════════════════
-#   本地分支(软链 ../lume/bin/lume): 已验 —— 5 家各自入口 --check 全 parse OK,
+#   本地分支(软链 ../../work/lume/lume/bin/lume): 已验 —— 5 家各自入口 --check 全 parse OK,
 #     framework 0.12.2 + 工作树/同代 lib。
 #   release 分支(curl GitHub): **未实跑**(沙箱默认断网, HTTP 000)。但资产命名
 #     与两个【已验证】来源对齐: framework = lume-<os>-<arch>-static.tar.gz、
@@ -49,35 +49,35 @@ LUME_CORE_TAG="${LUME_CORE_TAG:-v0.12.1}"            # 共享库(erishen/lume-co
 LUME_REPO="${LUME_REPO:-erishen/lume}"
 LUME_CORE_REPO="${LUME_CORE_REPO:-erishen/lume-core}"
 
-have_local_lume() { [ -f "$ROOT/../lume/bin/lume" ]; }
-have_local_core() { [ -d "$ROOT/../lume-core/lib" ]; }
+have_local_lume() { [ -f "$ROOT/../../work/lume/lume/bin/lume" ]; }
+have_local_core() { [ -d "$ROOT/../../work/lume/lume-core/lib" ]; }
 
 # ── 本地兄弟 checkout 分支(monorepo 开发)─────────────────────────────
 # 二进制软链(不 cp: macOS 复制会破坏 codesign, 触发 amfi Killed:9)。
 # lib 取本地工作树(活代码, 改了即时生效); 想用 pinned tag 就 LUME_CORE_TAG 走 git show。
 vendor_from_local() {
   mkdir -p "$(dirname "$LUME_BIN")" "$LUME_CORE_LIB"
-  ln -sf "$ROOT/../lume/bin/lume" "$LUME_BIN"
+  ln -sf "$ROOT/../../work/lume/lume/bin/lume" "$LUME_BIN"
   local ok=1 f
   for f in $LIB_FILES; do
-    if [ -f "$ROOT/../lume-core/lib/$f" ]; then
+    if [ -f "$ROOT/../../work/lume/lume-core/lib/$f" ]; then
       # 默认用工作树; 若设了 LUME_CORE_PIN=1 则从 tag 取
-      if [ "${LUME_CORE_PIN:-0}" = "1" ] && git -C "$ROOT/../lume-core" show "$LUME_CORE_TAG:lib/$f" > "$LUME_CORE_LIB/$f" 2>/dev/null; then
+      if [ "${LUME_CORE_PIN:-0}" = "1" ] && git -C "$ROOT/../../work/lume/lume-core" show "$LUME_CORE_TAG:lib/$f" > "$LUME_CORE_LIB/$f" 2>/dev/null; then
         :
       else
-        cp "$ROOT/../lume-core/lib/$f" "$LUME_CORE_LIB/$f"
+        cp "$ROOT/../../work/lume/lume-core/lib/$f" "$LUME_CORE_LIB/$f"
       fi
     else
       ok=0
-      echo "✗ 本地缺 $ROOT/../lume-core/lib/$f" >&2
+      echo "✗ 本地缺 $ROOT/../../work/lume/lume-core/lib/$f" >&2
     fi
   done
   local binver
   binver="$("$LUME_BIN" --version 2>/dev/null | head -1 || echo unknown)"
   # lib 可追溯性: 工作树复制时记录来源 checkout 的 commit 短 SHA(无隐私, 入库可查)。
   local libsrc="working-tree"
-  if [ "$ok" = "1" ] && git -C "$ROOT/../lume-core" rev-parse --git-dir >/dev/null 2>&1; then
-    libsrc="working-tree@$(git -C "$ROOT/../lume-core" rev-parse --short HEAD)"
+  if [ "$ok" = "1" ] && git -C "$ROOT/../../work/lume/lume-core" rev-parse --git-dir >/dev/null 2>&1; then
+    libsrc="working-tree@$(git -C "$ROOT/../../work/lume/lume-core" rev-parse --short HEAD)"
   fi
   {
     echo "source=local-checkout"

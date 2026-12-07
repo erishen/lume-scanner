@@ -5,7 +5,7 @@
 //
 // 启动:
 //   PEER_SHARED=<共享密钥> PEER_NAME=scanner PEER_PORT=18103 \
-//     PEER_BIND=127.0.0.1 ../lume/bin/lume peer_node.lume
+//     PEER_BIND=127.0.0.1 ../../work/lume/lume/bin/lume peer_node.lume
 //
 // 端点(全部需 HMAC 签名; 未配时整面关闭):
 //   GET  /peer/health   健康与身份

@@ -2,9 +2,9 @@
 # ============================================================================
 # lume-scanner app 镜像 —— 在最新 C 源码基座上装 scanner DSL + 前端 + 样例库.
 #
-# 构建上下文 = work/lume/lume-scanner/ (自带 .dockerignore, 排除 node_modules/.git).
+# 构建上下文 = quant/lume-scanner/ (自带 .dockerignore, 排除 node_modules/.git).
 # 依赖上一份基座:
-#   docker build -f lume/Dockerfile.scanner -t erishen/lume-scanner-base work/lume/lume/
+#   cd work/lume/lume && docker build -f Dockerfile.scanner -t erishen/lume-scanner-base .
 #
 # 数据:
 #   - 缺省走内置 .data/ 样例库 (SCANNER_DB/ASSET_DB 未设时 repo.lume 的 fallback);

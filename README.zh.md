@@ -35,7 +35,7 @@ make docker-down
 **第 1 分钟 · 起服务**(三选一, 日常推荐 Docker 长驻):
 
 ```bash
-cd work/lume/lume-scanner
+cd quant/lume-scanner
 make docker && make docker-up        # 全量库, 容器跑, 访问 http://127.0.0.1:18094
 # 或 make dev                        # 40 只样例库, 本机热更, 访问 http://127.0.0.1:8094
 ```

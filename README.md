@@ -46,7 +46,7 @@ lacks `rsi_cutler` etc. — it will fail with `undefined variable`.
 recommended):
 
 ```bash
-cd work/lume/lume-scanner
+cd quant/lume-scanner
 make docker && make docker-up        # full DBs in a container, http://127.0.0.1:18094
 # or: make dev                       # 40-stock sample DB, local hot reload, http://127.0.0.1:8094
 ```

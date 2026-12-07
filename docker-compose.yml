@@ -4,12 +4,13 @@
 # 只读挂载 stock-analyzer 全量 8.5M 行双库, 不写宿主数据。
 #
 # 两步构建(基座需先 build, 因 app 镜像 FROM 它):
-#   cd work/lume
-#   docker build -f lume/Dockerfile.scanner -t erishen/lume-scanner-base lume/
-#   docker build -f lume-scanner/Dockerfile -t erishen/lume-scanner lume-scanner/
+#   cd work/lume/lume
+#   docker build -f Dockerfile.scanner -t erishen/lume-scanner-base .
+#   cd quant/lume-scanner
+#   docker build -f Dockerfile -t erishen/lume-scanner .
 # 然后:
-#   cd lume-scanner && docker compose up -d
-# 或一条命令: cd work/lume/lume-scanner && make docker
+#   cd quant/lume-scanner && docker compose up -d
+# 或一条命令: cd quant/lume-scanner && make docker
 #
 # 数据: 真实双库经 ${STOCKANALYZER_DATA} 只读挂载进 /app/data;
 #       SCANNER_DB/ASSET_DB 指向其中。默认 .data(中性样例目录, 无本机路径);

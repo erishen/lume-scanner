@@ -12,23 +12,23 @@
 #
 # 依赖:
 #   LUME = ~/.local/bin/lume(release;安装 curl …/install.sh | sh)
-#   esbuild 走 PATH,兜底 ../lume/frontend/node_modules
+#   esbuild 走 PATH,兜底 ../../work/lume/lume/frontend/node_modules
 #   样例库脚本用 /usr/bin/python3(无第三方依赖)
 #
 # 生产数据源: 不用样例库时,设 SCANNER_DB / ASSET_DB 指向真实 stock-analyzer data/ 双库
 #   SCANNER_DB=/path/stock_analysis.db ASSET_DB=/path/asset_snapshot.db make dev
 
 # 运行时二进制 + lume-core 库都来自仓内 vendor/lume-core/(可复现、单独 clone 直接可跑),
-# 不再依赖兄弟 checkout 的 ../lume。make bootstrap 可刷新到 pinned 版本。
-# 想用宿主树更新的版本: LUME=../lume-core/bin/lume-core make dev(但库要一致)。
+# 不再依赖兄弟 checkout 的 ../../work/lume/lume。make bootstrap 可刷新到 pinned 版本。
+# 想用宿主树更新的版本: LUME=../../work/lume/lume-core/bin/lume-core make dev(但库要一致)。
 LUME   ?= vendor/lume/bin/lume
 PORT   ?= 8094
 PY     ?= /usr/bin/python3
 
-ESBUILD := $(shell command -v esbuild 2>/dev/null || echo ../lume/frontend/node_modules/.bin/esbuild)
+ESBUILD := $(shell command -v esbuild 2>/dev/null || echo ../../work/lume/lume/frontend/node_modules/.bin/esbuild)
 
 # 样例库默认源: 真实 stock-analyzer(可用 env SCANNER_SRC / ASSET_SRC 覆盖)
-STOCKANALYZER ?= ../../../invest-kit/apps/stock-analyzer/data
+STOCKANALYZER ?= ../../invest-kit/apps/stock-analyzer/data
 
 default: dev
 
@@ -73,7 +73,7 @@ check: vendor
 	@$(LUME) --check scanner.lume
 
 # TypeScript 全量类型检查(esbuild 只剥类型不查错)。
-# 走仓库自己的 node_modules/.bin/tsc —— 本机它是 ../lume/frontend/node_modules 的软链，
+# 走仓库自己的 node_modules/.bin/tsc —— 本机它是 ../../work/lume/lume/frontend/node_modules 的软链，
 # CI 里 npm install 后按 package.json 装到同一位置；不再写死兄弟 checkout 路径。
 typecheck:
 	@node_modules/.bin/tsc -p tsconfig.json --noEmit
@@ -100,7 +100,7 @@ watch:
 	@$(ESBUILD) src/scanner/app.tsx --bundle --format=esm --jsx=automatic --outdir=www --outbase=src/scanner --watch
 
 # 全量真实库: 不用样例库, 直接指向 stock-analyzer 的 data/ 双库(8.5M 行, 走索引毫秒级)
-REAL_DATA ?= ../../../invest-kit/apps/stock-analyzer/data
+REAL_DATA ?= ../../invest-kit/apps/stock-analyzer/data
 # agent 原生 SQL 工具(sql_query/sql_tables/sql_schema)只有在 SQLITE_DB 存在时才注册
 # (agent-httpd/src/agent/sqlite_tool.c: sqlite_tools_init)。dev 用样例库, real 用全量库,
 # 两处各指向当次运行的 SCANNER_DB, 保证本地与容器(compose 里同一变量)行为一致。
@@ -125,18 +125,18 @@ docker: docker-base docker-app
 
 docker-base:
 	@echo "▶ build 基座 erishen/lume-scanner-base (容器内重编 C, 约 1-3min)"
-	@cd ../ && $(DOCKER) build -f lume/Dockerfile.scanner -t erishen/lume-scanner-base lume/
+	@cd ../../work/lume/lume && $(DOCKER) build -f Dockerfile.scanner -t erishen/lume-scanner-base .
 
 docker-app:
 	@# lume-core/lib 在构建上下文之外(Docker 不允许 COPY ../), 先同步进来,
 	@# 再由 Dockerfile COPY 到镜像根 /lume-core/lib —— peer_node.lume 里
-	@# "../lume-core/lib/peer.lume" 从 /app 解析出来就是这个位置。
-	@if [ -d ../lume-core/lib ]; then \
+	@# "../../work/lume/lume-core/lib/peer.lume" 从 /app 解析出来就是这个位置。
+	@if [ -d ../../work/lume/lume-core/lib ]; then \
 	  rm -rf .runtime/lume-core && mkdir -p .runtime/lume-core && \
-	  cp -R ../lume-core/lib .runtime/lume-core/; \
-	else echo "✗ 找不到 ../lume-core/lib" >&2; exit 1; fi
+	  cp -R ../../work/lume/lume-core/lib .runtime/lume-core/; \
+	else echo "✗ 找不到 ../../work/lume/lume-core/lib" >&2; exit 1; fi
 	@echo "▶ build app erishen/lume-scanner"
-	@cd ../ && $(DOCKER) build -f lume-scanner/Dockerfile -t erishen/lume-scanner lume-scanner/
+	@cd ../../ && $(DOCKER) build -f quant/lume-scanner/Dockerfile -t erishen/lume-scanner quant/lume-scanner/
 
 # peer 节点是独立容器, 是否启用由 **.env 里的 COMPOSE_PROFILES** 决定:
 #   COMPOSE_PROFILES=peer   → docker-up / docker-peer-up 都会带上它
@@ -164,11 +164,11 @@ SCANNER_AGENT_PORT ?= 18199
 # 默认 90s 实测不够(流程本身要 100s+), 表现是"对端答了但连接已超时"。
 # 这里放宽到 300s; 主 agent 那侧也有自己的超时, 两边都要够长。
 SCANNER_AGENT_TIMEOUT ?= 300
-AGENT_HTTPD ?= ../agent-httpd/bin/agent-httpd
+AGENT_HTTPD ?= ../../work/lume/agent-httpd/bin/agent-httpd
 
 agent-up:
 	@if [ ! -x "$(AGENT_HTTPD)" ]; then \
-	  echo "✗ 找不到 $(AGENT_HTTPD) —— 先 cd ../agent-httpd && make" >&2; exit 1; fi
+	  echo "✗ 找不到 $(AGENT_HTTPD) —— 先 cd ../../work/lume/agent-httpd && make" >&2; exit 1; fi
 	@if lsof -nP -iTCP:$(SCANNER_AGENT_PORT) -sTCP:LISTEN >/dev/null 2>&1; then \
 	  echo "  scanner agent :$(SCANNER_AGENT_PORT) 已在监听"; \
 	 else \
@@ -187,7 +187,7 @@ agent-down:
 
 # 自注册: 写 .data/peers.d/scanner.json, 让其它节点能认出本节点。
 # 默认目录是 lume-lan/.data/peers.d(所有节点共用一处); 换位置设 PEER_REG_DIR。
-PEER_REG_SHARED ?= ../lume-lan/.data/peers.d
+PEER_REG_SHARED ?= ../../work/lume/lume-lan/.data/peers.d
 peer-register:
 	@mkdir -p $(PEER_REG_SHARED)
 	@printf '%s\n' '{"node":"scanner","port":18103,"registered_at":'$$(date +%s)'}' \
@@ -277,13 +277,13 @@ PEER_BIND_RUN := $(if $(PEER_BIND_RUN),$(PEER_BIND_RUN),127.0.0.1)
 PEER_NAME_RUN ?= scanner
 PEER_SHARED_RUN ?= $(shell grep -E '^PEER_SHARED=' .env 2>/dev/null | cut -d= -f2-)
 PEER_ROOT_RUN ?= $(shell grep -E '^PEER_ROOT=' .env 2>/dev/null | cut -d= -f2-)
-PEER_BIN ?= ../lume/bin/lume
+PEER_BIN ?= ../../work/lume/lume/bin/lume
 SITE_NAME ?= lume-scanner
 
 # 前台起(调试时看得见日志)。Ctrl-C 停。
 peer-serve:
 	@if [ ! -x "$(PEER_BIN)" ]; then \
-	  echo "✗ 找不到 $(PEER_BIN) —— 先 cd ../lume && make" >&2; exit 1; fi
+	  echo "✗ 找不到 $(PEER_BIN) —— 先 cd ../../work/lume/lume && make" >&2; exit 1; fi
 	@if [ -z "$(PEER_SHARED_RUN)$(PEER_ROOT_RUN)" ]; then \
 	  echo "✗ .env 里 PEER_SHARED / PEER_ROOT 都是空的 —— 对端会拒绝所有请求" >&2; exit 1; fi
 	@echo "▶ $(PEER_NAME_RUN) peer :$(PEER_PORT_RUN)"
@@ -306,7 +306,7 @@ PEER_DB_ENV = $(if $(wildcard $(STOCKANALYZER_DATA)),\
 # 别的节点靠扫那个目录认人, 所以"多了一个应用"不需要改它们的白名单。
 peer-up: peer-register
 	@if [ -x "$(PEER_BIN)" ]; then :; else \
-	  echo "✗ 找不到 $(PEER_BIN) —— 先 cd ../lume && make" >&2; exit 1; fi
+	  echo "✗ 找不到 $(PEER_BIN) —— 先 cd ../../work/lume/lume && make" >&2; exit 1; fi
 	@if lsof -nP -iTCP:$(PEER_PORT_RUN) -sTCP:LISTEN >/dev/null 2>&1; then \
 	  echo "  $(PEER_NAME_RUN) :$(PEER_PORT_RUN) 已在监听"; \
 	 else \

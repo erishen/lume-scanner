@@ -3,7 +3,7 @@
 
 从真实 stock-analyzer 库抽一小撮标的 + 近 N 个交易日, 建两份可独立查询的 SQLite,
 让 lume 服务无需依赖 8.5M 行的真实库即可冒烟/演示。
-默认源: ../../../../invest-kit/apps/stock-analyzer/data/{stock_analysis,asset_snapshot}.db
+默认源: ../../../invest-kit/apps/stock-analyzer/data/{stock_analysis,asset_snapshot}.db
 可用 env SCANNER_SRC / ASSET_SRC 覆盖, 或直接 --out 指定输出目录。
 """
 import argparse
@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_OUT = HERE.parent / ".data"
-DEFAULT_SRC = HERE.parent.parent.parent.parent / "invest-kit" / "apps" / "stock-analyzer" / "data"
+DEFAULT_SRC = HERE.parent.parent.parent / "invest-kit" / "apps" / "stock-analyzer" / "data"
 
 STOCK_COLS = [
     "id","code","date","open","close","high","low","volume","amount",
